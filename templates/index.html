@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ResumeRadar</title>
+<script>
+try { document.documentElement.dataset.theme = localStorage.getItem('rr-theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); }
+catch (e) { document.documentElement.dataset.theme = 'dark'; }
+</script>
+<style>
+@property --p { syntax: '<number>'; inherits: false; initial-value: 0; }
+:root{
+  --acc:#7c5cff; --acc2:#19c3b1;
+  --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b; --pref:#a855f7; --req:#3b82f6;
+  --naive:#f97316; --rk:#a855f7; --fa:#06b6d4; --kmp:#22c55e; --ac:#f43f5e;
+}
+[data-theme="dark"]{--bg:#0a0f1f;--card:rgba(20,27,54,.86);--solid:#141b36;--line:rgba(255,255,255,.1);--text:#e9ecf8;--mut:#9aa6cc;--input:#0e1430;--ring:rgba(255,255,255,.09);--shadow:0 10px 30px rgba(0,0,0,.35);color-scheme:dark}
+[data-theme="light"]{--bg:#eef2ff;--card:rgba(255,255,255,.88);--solid:#ffffff;--line:rgba(30,40,100,.14);--text:#172046;--mut:#56628d;--input:#ffffff;--ring:rgba(30,40,100,.1);--shadow:0 10px 30px rgba(60,70,150,.14);color-scheme:light}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);transition:background .3s,color .3s;overflow-x:hidden}
+.blob{position:fixed;border-radius:50%;filter:blur(90px);opacity:.35;z-index:0;pointer-events:none;animation:float 18s ease-in-out infinite}
+.b1{width:420px;height:420px;background:var(--acc);top:-120px;left:-100px}
+.b2{width:380px;height:380px;background:var(--acc2);top:30%;right:-120px;animation-delay:-6s}
+.b3{width:340px;height:340px;background:var(--ac);bottom:-140px;left:30%;animation-delay:-12s;opacity:.22}
+@keyframes float{50%{transform:translate(40px,30px) scale(1.12)}}
+#snow{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+nav,main,footer{position:relative;z-index:2}
+
+/* taskbar */
+nav{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:6px;padding:10px 20px;background:var(--card);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{font-weight:800;font-size:20px;margin-right:14px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--ac));-webkit-background-clip:text;background-clip:text;color:transparent;white-space:nowrap}
+.tabs{display:flex;gap:4px;flex:1;overflow-x:auto}
+.tab{background:none;border:0;color:var(--mut);padding:8px 14px;border-radius:10px;font-size:14px;cursor:pointer;white-space:nowrap;transition:.2s}
+.tab:hover{color:var(--text);background:var(--ring)}
+.tab.on{color:#fff;background:linear-gradient(90deg,var(--acc),var(--acc2));font-weight:600}
+.iconbtn{background:var(--ring);border:1px solid var(--line);color:var(--text);width:38px;height:38px;border-radius:50%;cursor:pointer;font-size:16px;transition:.2s}
+.iconbtn:hover{transform:rotate(15deg) scale(1.1)}
+
+main{max-width:1200px;margin:auto;padding:26px 20px 60px}
+section.page{display:none;animation:fade .45s both}
+section.page.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(12px)}}
+.hero{text-align:center;padding:10px 0 22px}
+.hero h1{margin:0;font-size:clamp(32px,6vw,56px);letter-spacing:-1px;background:linear-gradient(90deg,var(--acc),var(--acc2),var(--ac),var(--warn));background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:250% 0}}
+.hero p{color:var(--mut);margin:8px auto 0;max-width:680px}
+.grid{display:grid;grid-template-columns:430px 1fr;gap:20px;align-items:start}
+@media(max-width:920px){.grid{grid-template-columns:1fr}}
+.card{background:var(--card);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:18px;box-shadow:var(--shadow)}
+h2{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px}
+h2 .dot{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acc))}
+label{display:block;font-size:12px;color:var(--mut);margin:12px 0 5px}
+textarea,select{width:100%;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:13px ui-monospace,Consolas,monospace;transition:border .2s,box-shadow .2s}
+textarea:focus,select:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+textarea{min-height:100px;resize:vertical}
+.drop{display:block;border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--mut);cursor:pointer;transition:.2s;margin:0}
+.drop:hover,.drop.over{border-color:var(--acc2);background:rgba(25,195,177,.08);color:var(--text)}
+.drop input{display:none}
+#fnames{font-size:12px;margin-top:6px;color:var(--acc2)}
+.selrow{display:flex;gap:8px;align-items:center}
+.selrow i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--ac);box-shadow:0 0 10px var(--ac)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+button.b{cursor:pointer;border:1px solid var(--line);background:var(--input);color:var(--text);padding:10px 16px;border-radius:12px;font-size:14px;transition:.2s}
+button.b:hover{transform:translateY(-2px);border-color:var(--acc)}
+button.go{background:linear-gradient(90deg,var(--acc),var(--acc2));border:0;color:#fff;font-weight:700;box-shadow:0 6px 18px rgba(124,92,255,.4)}
+button.cmpb{border-color:var(--warn);color:var(--warn)}
+button.demob{border-color:var(--ok);color:var(--ok)}
+button:disabled{opacity:.6;cursor:wait}
+.err{color:var(--bad);font-size:13px;margin-top:10px;min-height:18px}
+.legend{display:flex;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--mut)}
+
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;margin:2px 4px 2px 0;border:1px solid;font-weight:500}
+.chip.m{background:rgba(34,197,94,.15);border-color:var(--ok);color:var(--ok)}
+.chip.mp{background:rgba(168,85,247,.15);border-color:var(--pref);color:var(--pref)}
+.chip.x{background:rgba(239,68,68,.14);border-color:var(--bad);color:var(--bad)}
+.chip.xp{background:rgba(245,158,11,.14);border-color:var(--warn);color:var(--warn)}
+.chip.rq{background:rgba(59,130,246,.15);border-color:var(--req);color:var(--req)}
+.chip.n{background:var(--ring);border-color:var(--line);color:var(--mut)}
+.small{color:var(--mut);font-size:12px;margin-top:6px}
+.sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat{flex:1;min-width:110px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.stat b{display:block;font-size:20px;background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat span{font-size:12px;color:var(--mut)}
+
+.cand{display:flex;gap:16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow);animation:fade .5s both;transition:.2s}
+.cand:hover{transform:translateY(-3px)}
+.ring{--p:0;flex:none;width:84px;height:84px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--c) calc(var(--p) * 1%),var(--ring) 0);transition:--p 1.1s cubic-bezier(.2,.8,.2,1);position:relative}
+.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--solid)}
+.ring b{position:relative;font-size:18px;color:var(--c)}
+.cbody{flex:1;min-width:0}
+.top{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:4px}
+.nm{font-weight:700;overflow-wrap:anywhere}
+.lbl{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin-top:8px}
+details{margin-top:8px}
+summary{cursor:pointer;font-size:12px;color:var(--acc2)}
+
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600}
+.adot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:var(--c)}
+.obar{height:6px;border-radius:9px;background:var(--ring);margin-top:5px;overflow:hidden}
+.obar i{display:block;height:100%;background:var(--c);width:0;transition:width .9s}
+.tw{overflow-x:auto}
+
+/* info pages */
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;counter-reset:s}
+.step{position:relative;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:14px;padding:14px;counter-increment:s;transition:.2s}
+.step:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.step::before{content:counter(s);position:absolute;top:-14px;right:12px;width:26px;height:26px;border-radius:50%;background:var(--c);color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700}
+.step h3{margin:0 0 6px;font-size:15px;color:var(--c)}
+.step p{margin:0;font-size:13px;color:var(--mut)}
+.algs{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.alg{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:var(--shadow);transition:.25s;animation:fade .5s both}
+.alg:hover{transform:translateY(-5px);box-shadow:0 14px 34px color-mix(in srgb,var(--c) 35%,transparent)}
+.ah{padding:16px;background:linear-gradient(135deg,var(--c),color-mix(in srgb,var(--c) 45%,#000));color:#fff;display:flex;gap:12px;align-items:center}
+.ah .ic{font-size:30px}
+.ah h3{margin:0;font-size:18px}
+.ah span{font-size:12px;opacity:.9}
+.ab{padding:16px}
+.ab p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.ab ol{margin:0 0 12px;padding-left:20px;font-size:13px}
+.ab li{margin-bottom:4px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill{font-size:12px;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid var(--c);color:var(--c)}
+.note{font-size:13px;border-left:3px solid var(--c);padding:6px 10px;background:var(--ring);border-radius:0 8px 8px 0;margin-bottom:12px}
+.formula{font-family:ui-monospace,Consolas,monospace;font-size:15px;text-align:center;padding:14px;border-radius:12px;background:var(--input);border:1px dashed var(--acc)}
+ul.feat{margin:0;padding-left:18px;font-size:14px}
+ul.feat li{margin-bottom:6px}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:0 0 26px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* visualizer + wheel */
+input.vin{width:100%;background:var(--input);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:10px;font:14px ui-monospace,Consolas,monospace}
+input.vin:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(124,92,255,.25)}
+.vtabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.vt{cursor:pointer;border:1px solid var(--c);background:transparent;color:var(--c);padding:8px 14px;border-radius:99px;font-size:13px;font-weight:600;transition:.2s}
+.vt:hover{background:color-mix(in srgb,var(--c) 18%,transparent)}
+.vt.on{background:var(--c);color:#fff;box-shadow:0 6px 16px color-mix(in srgb,var(--c) 45%,transparent)}
+.vrow{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+@media(max-width:700px){.vrow{grid-template-columns:1fr}}
+.vpresets{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.vpresets .b{padding:6px 12px;font-size:12px}
+.vtrack{overflow-x:auto;padding:12px 0 26px}
+.vcells{display:flex;width:max-content}
+.vc{width:38px;height:38px;flex:none;display:grid;place-items:center;border:1px solid var(--line);background:var(--input);font:600 15px ui-monospace,Menlo,monospace;position:relative;transition:background .25s,transform .25s}
+.vc.i::after{content:attr(data-i);position:absolute;bottom:-17px;font-size:10px;color:var(--mut);font-weight:400}
+.vc.ok{background:#16a34a;color:#fff;transform:translateY(-3px)}
+.vc.bad{background:#dc2626;color:#fff;animation:shake .35s}
+.vc.win{background:#ca8a04;color:#fff}
+.vc.dim{background:#64748b;color:#fff}
+.vc.done{outline:3px solid #facc15;outline-offset:-3px}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+#vpr{margin-top:24px;transition:transform .3s cubic-bezier(.3,.8,.3,1)}
+#vpr .vc{border-color:var(--c);border-width:2px}
+.vmsg{min-height:46px;padding:10px 14px;border-radius:12px;background:var(--ring);border-left:5px solid var(--c);font-size:14px}
+.vctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 10px}
+.vctl input[type=range]{accent-color:var(--c)}
+.vprog{height:6px;border-radius:9px;background:var(--ring);overflow:hidden}
+.vprog i{display:block;height:100%;width:0;background:var(--c);transition:width .25s}
+.vstats{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.vstats .stat b{background:none;color:var(--c);-webkit-text-fill-color:var(--c)}
+.vpre2{margin-top:12px;font:13px ui-monospace,Menlo,monospace;overflow-x:auto}
+.vpre2 table{width:auto}
+.vpre2 th,.vpre2 td{text-align:center;padding:4px 10px}
+.tn{fill:var(--solid);stroke:var(--mut);stroke-width:2;transition:.25s}
+.tn.path{stroke:var(--warn);stroke-width:3}
+.tn.cur{fill:var(--c);stroke:var(--c)}
+.to{fill:none;stroke:var(--ok);stroke-width:2.5}
+.tt{fill:var(--text);font:700 12px system-ui;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.tn.cur+.tt{fill:#fff}
+.te{stroke:var(--mut);stroke-width:1.6;fill:none;transition:.25s}
+.te.on{stroke:var(--c);stroke-width:4}
+.tl{fill:var(--text);font:700 13px ui-monospace,monospace;text-anchor:middle}
+.tf{stroke:var(--mut);stroke-dasharray:4 4;fill:none;opacity:.5}
+.tf.on{stroke:var(--warn);stroke-width:3;opacity:1;stroke-dasharray:none}
+#vtrie{overflow-x:auto}
+.wrap2{display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+.wsvg{width:240px;height:240px;flex:none}
+.seg{fill:none;stroke-width:18;transform:rotate(-90deg);transform-origin:110px 110px;transition:stroke-dasharray 1.1s cubic-bezier(.2,.8,.2,1),stroke-width .2s}
+.seg.thin{stroke-width:12}
+.seg:hover{stroke-width:24}
+.wt{fill:var(--text);font:800 26px system-ui}
+.ws{fill:var(--mut);font:12px system-ui}
+.wleg{flex:1;min-width:200px;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
+.lg{display:flex;align-items:center;gap:8px}
+.lg i{width:11px;height:11px;border-radius:50%;flex:none}
+.lg b{margin-left:auto;color:var(--mut)}
+.cbs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.cb{cursor:pointer;border:1px solid var(--line);background:var(--input);color:var(--text);padding:5px 12px;border-radius:99px;font-size:12px;transition:.2s}
+.cb.on{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+</head>
+<body>
+<div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+<canvas id="snow"></canvas>
+
+<nav>
+  <span class="brand">ResumeRadar</span>
+  <div class="tabs">
+    <button class="tab on" data-tab="screen">🎯 Screener</button>
+    <button class="tab" data-tab="how">⚙️ How it works</button>
+    <button class="tab" data-tab="algos">🧠 Algorithms</button>
+    <button class="tab" data-tab="viz">🎬 Visualizer</button>
+    <button class="tab" data-tab="cx">📊 Complexity</button>
+  </div>
+  <button class="iconbtn" id="snowBtn" title="Toggle snowfall">❄</button>
+  <button class="iconbtn" id="themeBtn" title="Light / dark mode">🌙</button>
+</nav>
+
+<main>
+<!-- SCREENER -->
+<section class="page on" id="p-screen">
+  <div class="hero">
+    <h1>ResumeRadar</h1>
+    <p>Screen resumes against a job description in a single pass using the Aho–Corasick automaton, and compare it with Naive, Rabin–Karp, Finite Automaton and KMP.</p>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card">
+        <h2><span class="dot" style="--c:var(--req)"></span>Job description</h2>
+        <textarea id="jd" placeholder="Paste the job description. Skills after 'Good to have' count as preferred."></textarea>
+        <h2 style="margin-top:18px"><span class="dot" style="--c:var(--acc2)"></span>Resumes</h2>
+        <label class="drop" id="drop">📄 Click or drop TXT / PDF files here<input type="file" id="files" multiple accept=".txt,.pdf"><div id="fnames"></div></label>
+        <label for="resume">Or paste resumes (separate several with a line of ---)</label>
+        <textarea id="resume"></textarea>
+        <label for="engine">Matching engine</label>
+        <div class="selrow"><i id="edot"></i>
+          <select id="engine">
+            <option value="Aho-Corasick">Aho–Corasick (multi-pattern)</option>
+            <option value="KMP">Knuth–Morris–Pratt</option>
+            <option value="Finite Automaton">Finite automaton</option>
+            <option value="Rabin-Karp">Rabin–Karp</option>
+            <option value="Naive">Naive</option>
+          </select>
+        </div>
+        <div class="btns">
+          <button class="b go" id="runBtn">🚀 Rank candidates</button>
+          <button class="b cmpb" id="cmpBtn">⚡ Compare engines</button>
+          <button class="b demob" id="demoBtn">✨ Load demo</button>
+        </div>
+        <div class="err" id="err"></div>
+      </div>
+      <div class="card">
+        <h2>Colour guide</h2>
+        <div class="legend">
+          <span class="chip rq">required in job</span><span class="chip mp">preferred matched</span>
+          <span class="chip m">required matched</span><span class="chip x">required missing</span>
+          <span class="chip xp">preferred missing</span>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div id="sum" class="sum" style="display:none"></div>
+      <div class="card" id="jdbox" style="display:none"></div>
+      <div class="card" id="wheelbox" style="display:none"></div>
+      <div id="out"><div class="card small">Results will appear here. Click “Load demo” to try it.</div></div>
+      <div class="card" id="cmpbox" style="display:none"></div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="page" id="p-how">
+  <div class="hero"><h1>How it works</h1><p>A recruiter gives a job description and a batch of resumes. ResumeRadar finds the skills in every document and ranks the candidates.</p></div>
+  <div class="card"><h2>Pipeline</h2><div class="flow" id="flow"></div></div>
+  <div class="grid" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <h2><span class="dot" style="--c:var(--ok)"></span>Scoring model</h2>
+      <div class="formula">Score = 100 × (2·|Q∩F| + |W∩F|) / (2·|Q| + |W|)</div>
+      <p class="small">Q = required skills, W = preferred skills, F = skills found in the resume. Required skills count twice, preferred once.</p>
+      <h2 style="margin-top:16px"><span class="dot" style="--c:var(--warn)"></span>Word boundaries</h2>
+      <p class="small" style="font-size:13px">Text is padded with spaces and every skill is searched as " skill ", so “java” does not match inside “javascript” and “sql” does not match inside “mysql”. If one hit lies inside a longer one (react inside react native) only the longer hit is kept.</p>
+    </div>
+    <div class="card">
+      <h2><span class="dot" style="--c:var(--pref)"></span>Features</h2>
+      <ul class="feat">
+        <li>Dictionary of 328 skills (404 patterns with aliases) in 12 categories</li>
+        <li>Handles C++, C#, Node.js and CI/CD and alias spellings like k8s, js, sklearn</li>
+        <li>Upload many TXT or PDF resumes, or paste them</li>
+        <li>Matched and missing skills for every candidate</li>
+        <li>Five interchangeable engines with operation counters</li>
+        <li>Side by side engine comparison on any text</li>
+        <li>Step-by-step animation of every algorithm, including the Aho–Corasick trie</li>
+        <li>Skill wheel showing detected skills by category</li>
+        <li>Light and dark themes, snowfall toggle</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ALGORITHMS -->
+<section class="page" id="p-algos">
+  <div class="hero"><h1>Algorithms</h1><p>Each engine finds the same skills. They differ in how much work they do. Every algorithm has its own colour across the whole app.</p></div>
+  <div class="algs" id="algs"></div>
+</section>
+
+<!-- VISUALIZER -->
+<section class="page" id="p-viz">
+  <div class="hero"><h1>Visualizer</h1><p>Watch every algorithm search the text step by step. Green cells matched, red cell is the mismatch, yellow outline is a full match.</p></div>
+  <div class="card" id="vcard">
+    <div class="vtabs" id="vtabs"></div>
+    <div class="vrow">
+      <div><label for="vtext">Text</label><input class="vin" id="vtext" spellcheck="false"></div>
+      <div><label for="vpat" id="vplabel">Pattern</label><input class="vin" id="vpat" spellcheck="false"></div>
+      <button class="b go" id="vgo">▶ Start</button>
+    </div>
+    <div class="vpresets" id="vpresets"></div>
+    <div class="vtrack" id="vtrack"><div class="vcells" id="vtr"></div><div class="vcells" id="vpr"></div></div>
+    <div id="vtrie" style="display:none"></div>
+    <div class="vmsg" id="vmsg"></div>
+    <div class="vctl">
+      <button class="b" id="vfirst">⏮</button><button class="b" id="vprev">◀ Prev</button>
+      <button class="b go" id="vplay">▶ Play</button><button class="b" id="vnext">Next ▶</button>
+      <label style="margin:0 0 0 8px">Speed</label><input type="range" id="vspd" min="1" max="10" value="5">
+    </div>
+    <div class="vprog"><i id="vpg"></i></div>
+    <div class="vstats" id="vstats"></div>
+    <div class="vpre2" id="vpre2"></div>
+  </div>
+</section>
+
+<!-- COMPLEXITY -->
+<section class="page" id="p-cx">
+  <div class="hero"><h1>Complexity</h1><p>n = text length, m = pattern length, k = number of patterns, M = total pattern length, z = hits.</p></div>
+  <div class="card tw"><table id="cxt"></table></div>
+  <div class="card"><h2>Why Aho–Corasick wins here</h2>
+    <p class="small" style="font-size:14px">The single-pattern engines read the text once per pattern, so their cost grows with k. Aho–Corasick merges all patterns into one automaton. Each character edge raises the depth by one and each failure link lowers it, so the scan needs at most about 2n steps no matter how many skills are in the dictionary.</p></div>
+</section>
+</main>
+<footer>ResumeRadar · Advanced Algorithms (CS355TBB) · RVCE</footer>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const COL = {'Naive': '#f97316', 'Rabin-Karp': '#a855f7', 'Finite Automaton': '#06b6d4', 'KMP': '#22c55e', 'Aho-Corasick': '#f43f5e'};
+
+const ALGS = [
+  {k: 'Naive', ic: '🐢', tag: 'Brute force',
+   d: 'Slides the pattern over the text one position at a time and compares character by character.',
+   s: ['Place the pattern at shift s', 'Compare left to right, stop at the first mismatch', 'Report a match if all m characters agree', 'Move to shift s+1'],
+   p: ['Preprocessing: none', 'Matching: O((n−m+1)·m)', 'Space: O(1)'],
+   n: 'Run once for every skill, so the cost is multiplied by k. Worst case on text like aaaa…a with pattern aaab.'},
+  {k: 'Rabin-Karp', ic: '#️⃣', tag: 'Rolling hash',
+   d: 'Turns every window of text into a number with a rolling hash and compares characters only when the hashes agree.',
+   s: ['Hash the pattern (base 256, mod 1,000,003)', 'Hash the first window', 'Update the hash in O(1) when the window slides', 'On equal hashes verify the characters (spurious hits possible)'],
+   p: ['Preprocessing: Θ(m)', 'Matching: O(n+m) expected', 'Worst case: O((n−m+1)·m)', 'Space: O(1)'],
+   n: 'Fewer character checks than naive, but every step does extra arithmetic, so it is often the slowest in Python.'},
+  {k: 'Finite Automaton', ic: '🔀', tag: 'DFA matcher',
+   d: 'Compiles the pattern into a DFA with m+1 states. State q means the longest pattern prefix that is a suffix of the text read so far has length q.',
+   s: ['Build the transition table (restart-state method)', 'Read one text character', 'Move with a single table lookup', 'Report a match when state m is reached'],
+   p: ['Preprocessing: O(m·|Σ|)', 'Matching: Θ(n) exactly', 'Space: O(m·|Σ|)'],
+   n: 'Exactly one lookup per character, but one table has to be built for each of the 404 patterns.'},
+  {k: 'KMP', ic: '🧩', tag: 'Prefix function',
+   d: 'Uses the prefix function π so that after a mismatch the pattern resumes from a known state and the text pointer never moves backwards.',
+   s: ['Compute π for the pattern in Θ(m)', 'Compare text and pattern characters', 'On mismatch fall back to π[q−1]', 'Continue without re-reading text'],
+   p: ['Preprocessing: Θ(m)', 'Matching: Θ(n)', 'Space: O(m)'],
+   n: 'KMP is the finite automaton compressed into one array. It is the idea that Aho–Corasick generalises to many patterns.'},
+  {k: 'Aho-Corasick', ic: '🚀', tag: 'Multi-pattern engine (main)',
+   d: 'Merges all patterns into one trie with failure links and output sets, so every skill is found in one left-to-right pass.',
+   s: ['Insert all patterns into a trie, O(M)', 'Build failure links with breadth-first search', 'Scan the text keeping a single state', 'Follow failure links on a missing edge and report the output set'],
+   p: ['Preprocessing: O(M)', 'Matching: O(n+z), independent of k', 'Space: O(M) states'],
+   n: 'The core of ResumeRadar. One pass finds all 404 patterns, which is why it is hundreds of times faster than looping a single-pattern engine.'}
+];
+const STEPS = [
+  ['Upload', 'Paste or upload the job description and resumes (TXT or PDF).', '#3b82f6'],
+  ['Normalise', 'Lower-case, clean punctuation, keep C++, C#, Node.js, CI/CD, pad with spaces.', '#06b6d4'],
+  ['Scan', 'The chosen engine searches all 404 skill patterns in the text.', '#f43f5e'],
+  ['Filter', 'Longest match wins: react native beats react.', '#f59e0b'],
+  ['Score', 'Weighted match score with required skills counting double.', '#22c55e'],
+  ['Rank', 'Candidates sorted by score with matched and missing skills.', '#a855f7']
+];
+
+/* ---------- theme, tabs, snow ---------- */
+function setTheme(t) {
+  document.documentElement.dataset.theme = t;
+  try { localStorage.setItem('rr-theme', t); } catch (e) {}
+  $('#themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+$('#themeBtn').onclick = () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+setTheme(document.documentElement.dataset.theme);
+
+function showTab(n) {
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === n));
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('on', s.id === 'p-' + n));
+  window.scrollTo({top: 0, behavior: 'smooth'});
+}
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+
+const cv = $('#snow'), cx = cv.getContext('2d');
+let flakes = [], W = 0, H = 0, snowOn = true;
+try { snowOn = localStorage.getItem('rr-snow') !== 'off' && !matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const n = Math.min(130, Math.floor(W / 11));
+  flakes = Array.from({length: n}, () => ({x: Math.random() * W, y: Math.random() * H, r: 1 + Math.random() * 2.8,
+    vy: 0.3 + Math.random() * 0.9, vx: (Math.random() - .5) * .3, ph: Math.random() * 6.28, t: Math.floor(Math.random() * 4)}));
+}
+function snow() {
+  cx.clearRect(0, 0, W, H);
+  if (!snowOn) return;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const pal = dark ? ['255,255,255', '180,160,255', '120,230,240', '255,255,255'] : ['124,92,255', '14,165,233', '244,63,94', '25,195,177'];
+  for (const f of flakes) {
+    f.y += f.vy; f.ph += 0.012; f.x += Math.sin(f.ph) * 0.5 + f.vx;
+    if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+    if (f.x > W + 6) f.x = -6; else if (f.x < -6) f.x = W + 6;
+    cx.beginPath();
+    cx.fillStyle = 'rgba(' + pal[f.t] + ',' + (dark ? .75 : .4) + ')';
+    cx.arc(f.x, f.y, f.r, 0, 6.283);
+    cx.fill();
+  }
+}
+(function loop() { snow(); requestAnimationFrame(loop); })();
+resize(); addEventListener('resize', resize);
+$('#snowBtn').style.opacity = snowOn ? 1 : .4;
+$('#snowBtn').onclick = () => {
+  snowOn = !snowOn;
+  $('#snowBtn').style.opacity = snowOn ? 1 : .4;
+  try { localStorage.setItem('rr-snow', snowOn ? 'on' : 'off'); } catch (e) {}
+};
+
+/* ---------- info pages ---------- */
+$('#flow').innerHTML = STEPS.map(s => `<div class="step" style="--c:${s[2]}"><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join('');
+$('#algs').innerHTML = ALGS.map((a, i) => `
+  <div class="alg" style="--c:${COL[a.k]};animation-delay:${i * 90}ms">
+    <div class="ah"><span class="ic">${a.ic}</span><div><h3>${a.k.replace('-', '–')}</h3><span>${a.tag}</span></div></div>
+    <div class="ab"><p>${a.d}</p>
+      <ol>${a.s.map(x => '<li>' + x + '</li>').join('')}</ol>
+      <div class="pills">${a.p.map(x => '<span class="pill">' + x + '</span>').join('')}</div>
+      <div class="note">${a.n}</div>
+      <button class="b" onclick="useEngine('${a.k}')">Use this engine</button> <button class="b" onclick="watch('${a.k}')">🎬 Watch it work</button>
+    </div></div>`).join('');
+$('#cxt').innerHTML = `<tr><th>Engine</th><th>Preprocessing</th><th>One pattern</th><th>k patterns</th><th>Space</th></tr>` + [
+  ['Naive', 'None', 'O((n−m+1)m)', 'O(k·n·m) worst', 'O(1)'],
+  ['Rabin-Karp', 'Θ(m)', 'O(n+m) average', 'O(k·(n+m)) average', 'O(1)'],
+  ['Finite Automaton', 'O(m|Σ|)', 'Θ(n)', 'Θ(k·n)', 'O(m|Σ|) per pattern'],
+  ['KMP', 'Θ(m)', 'Θ(n)', 'Θ(k·n)', 'O(m) per pattern'],
+  ['Aho-Corasick', 'O(M)', '—', 'O(n+z)', 'O(M) states']
+].map(r => `<tr><td><span class="adot" style="--c:${COL[r[0]]}"></span>${r[0].replace('-', '–')}</td>${r.slice(1).map(x => '<td>' + x + '</td>').join('')}</tr>`).join('');
+
+function useEngine(k) { $('#engine').value = k; engineDot(); showTab('screen'); }
+function engineDot() { const c = COL[$('#engine').value]; $('#edot').style.background = c; $('#edot').style.boxShadow = '0 0 10px ' + c; }
+$('#engine').onchange = engineDot; engineDot();
+
+/* ---------- screener ---------- */
+const chips = (a, cls) => a.map(s => `<span class="chip ${cls}">${esc(s)}</span>`).join('');
+const none = t => `<span class="small">${t}</span>`;
+
+function files() { $('#fnames').textContent = [...$('#files').files].map(f => f.name).join(', '); }
+$('#files').onchange = files;
+const drop = $('#drop');
+['dragover', 'dragenter'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', ev => { $('#files').files = ev.dataTransfer.files; files(); });
+
+async function run() {
+  $('#err').textContent = '';
+  const btn = $('#runBtn'); btn.disabled = true; btn.textContent = '⏳ Scanning…';
+  try {
+    const fd = new FormData();
+    fd.append('jd', $('#jd').value);
+    fd.append('resume_text', $('#resume').value);
+    fd.append('engine', $('#engine').value);
+    for (const f of $('#files').files) fd.append('resumes', f);
+    const r = await fetch('/api/analyze', {method: 'POST', body: fd});
+    const d = await r.json();
+    if (!r.ok) { $('#err').textContent = d.error || 'Something went wrong.'; return; }
+    const ec = COL[d.engine] || '#7c5cff';
+    const s = $('#sum'); s.style.display = 'flex';
+    const best = d.results.length ? d.results[0].score : 0;
+    s.innerHTML = `<div class="stat"><b>${d.results.length}</b><span>resumes</span></div>
+      <div class="stat"><b>${best}%</b><span>top score</span></div>
+      <div class="stat"><b>${d.elapsed_ms} ms</b><span>scan time</span></div>
+      <div class="stat" style="border-color:${ec}"><b style="background:none;color:${ec};-webkit-text-fill-color:${ec}">${esc(d.engine.replace('-', '–'))}</b><span>engine</span></div>`;
+    const jb = $('#jdbox'); jb.style.display = 'block';
+    jb.innerHTML = `<h2><span class="dot" style="--c:var(--req)"></span>Skills found in the job description</h2>
+      <div class="lbl">Required</div>${chips(d.jd.required, 'rq') || none('none')}
+      <div class="lbl">Preferred</div>${chips(d.jd.preferred, 'mp') || none('none')}`;
+    const medal = ['🥇', '🥈', '🥉'];
+    $('#out').innerHTML = d.results.map((c, i) => {
+      const col = c.score >= 70 ? '#22c55e' : c.score >= 40 ? '#f59e0b' : '#ef4444';
+      return `<div class="cand" style="--c:${col};animation-delay:${i * 80}ms" data-p="${c.score}">
+        <div class="ring"><b>${c.score}%</b></div>
+        <div class="cbody">
+          <div class="top"><span class="nm">${medal[i] || '#' + c.rank} ${esc(c.name)}</span><span class="chip n">${c.skills.length} skills</span></div>
+          <div class="lbl">Matched required</div>${chips(c.matched, 'm') || none('none')}
+          ${c.matched_preferred.length ? '<div class="lbl">Matched preferred</div>' + chips(c.matched_preferred, 'mp') : ''}
+          <div class="lbl">Missing required</div>${chips(c.missing, 'x') || none('nothing missing 🎉')}
+          ${c.missing_preferred.length ? '<div class="lbl">Missing preferred</div>' + chips(c.missing_preferred, 'xp') : ''}
+          <details><summary>All detected skills</summary>${chips(c.skills, 'n')}</details>
+          <div class="small">${c.ops.toLocaleString()} character operations</div>
+        </div></div>`;
+    }).join('');
+    requestAnimationFrame(() => setTimeout(() => document.querySelectorAll('.cand').forEach(e => e.querySelector('.ring').style.setProperty('--p', e.dataset.p)), 60));
+    RES = d; drawWheel(0);
+    if (innerWidth < 920) $('#sum').scrollIntoView({behavior: 'smooth'});
+  } catch (e) {
+    $('#err').textContent = 'Could not reach the server. Is app.py running?';
+  } finally {
+    btn.disabled = false; btn.textContent = '🚀 Rank candidates';
+  }
+}
+
+async function cmp() {
+  $('#err').textContent = '';
+  const btn = $('#cmpBtn'); btn.disabled = true; btn.textContent = '⏳ Comparing…';
+  try {
+    const text = $('#resume').value.split(/\n\s*-{3,}\s*\n/)[0] || $('#jd').value;
+    const r = await fetch('/api/compare', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const d = await r.json();
+    if (!r.ok) { $('#err').textContent = d.error || 'Something went wrong.'; return; }
+    const mx = Math.max(...d.rows.map(x => x.ops)), mn = Math.min(...d.rows.map(x => x.ops));
+    const b = $('#cmpbox'); b.style.display = 'block';
+    b.innerHTML = `<h2><span class="dot" style="--c:var(--warn)"></span>Engine comparison</h2>
+      <div class="small" style="margin:0 0 8px">${d.chars.toLocaleString()} characters scanned against ${d.patterns} patterns. Aho–Corasick time includes building the automaton. Bars use a log scale.</div>
+      <div class="tw"><table><tr><th>Engine</th><th>Operations</th><th>Time (ms)</th><th>Hits</th></tr>
+      ${d.rows.map(x => `<tr style="--c:${COL[x.engine]}"><td><span class="adot"></span>${esc(x.engine.replace('-', '–'))}${x.ops === mn ? ' ⭐' : ''}</td>
+        <td>${x.ops.toLocaleString()}<div class="obar"><i data-w="${Math.log10(x.ops + 1) / Math.log10(mx + 1) * 100}"></i></div></td>
+        <td>${x.ms}</td><td>${x.hits}</td></tr>`).join('')}</table></div>`;
+    setTimeout(() => b.querySelectorAll('.obar i').forEach(e => e.style.width = e.dataset.w + '%'), 60);
+  } catch (e) {
+    $('#err').textContent = 'Could not reach the server. Is app.py running?';
+  } finally {
+    btn.disabled = false; btn.textContent = '⚡ Compare engines';
+  }
+}
+
+function demo() {
+  $('#jd').value = "Looking for a Backend Developer. Required skills: Python, Django, PostgreSQL, Docker, REST API, Git, Problem Solving. Good to have: AWS, Redis, Kubernetes.";
+  $('#resume').value =
+`Asha - Backend Developer. Built REST APIs with Python and Django, used PostgreSQL and Redis, deployed with Docker on AWS. Daily Git and GitHub user. Strong problem solving and teamwork.
+---
+Ravi - Frontend Developer. Fluent in JavaScript and React Native, some Node.js and MySQL. Comfortable with HTML and CSS. Good communication. Trust me, I learn fast.
+---
+Meera - Data Scientist. Python, pandas, NumPy, scikit-learn, machine learning, SQL. Used Docker once and Git for version control.`;
+  run();
+}
+$('#runBtn').onclick = run; $('#cmpBtn').onclick = cmp; $('#demoBtn').onclick = demo;
+
+/* ---------- skill wheel ---------- */
+let RES = null;
+const CATMAP = {};
+const CATCOL = {'Programming Languages': '#f97316', 'Web and Frontend': '#06b6d4', 'Databases': '#3b82f6', 'Data Science and AI': '#a855f7',
+  'Cloud and DevOps': '#eab308', 'Computer Science Core': '#84cc16', 'Security': '#b45309', 'Mobile and Embedded': '#ec4899',
+  'Testing and QA': '#14b8a6', 'Tools and Practices': '#6366f1', 'Soft Skills': '#d946ef', 'More Technologies': '#64748b'};
+fetch('/api/skills').then(r => r.json()).then(a => a.forEach(x => CATMAP[x.skill] = x.category)).catch(() => {});
+
+function drawWheel(i) {
+  const box = $('#wheelbox');
+  if (!RES || !RES.results.length) { box.style.display = 'none'; return; }
+  const c = RES.results[i], cats = {};
+  c.skills.forEach(s => { const k = CATMAP[s] || 'More Technologies'; cats[k] = (cats[k] || 0) + 1; });
+  const total = c.skills.length || 1, R = 76, C = 2 * Math.PI * R;
+  const entries = Object.entries(cats).sort((a, b) => b[1] - a[1]);
+  let off = 0, segs = '';
+  entries.forEach(([k, v]) => {
+    const len = v / total * C;
+    segs += `<circle class="seg" cx="110" cy="110" r="${R}" stroke="${CATCOL[k] || '#64748b'}" stroke-dashoffset="${-off}" stroke-dasharray="0 ${C}" data-d="${Math.max(len - 2, 0.5)} ${C}"><title>${k}: ${v}</title></circle>`;
+    off += len;
+  });
+  const rq = c.matched.length + c.missing.length;
+  let inner = '', innerLeg = '';
+  if (rq) {
+    const r2 = 50, C2 = 2 * Math.PI * r2, lm = c.matched.length / rq * C2, lx = c.missing.length / rq * C2;
+    inner = `<circle class="seg thin" cx="110" cy="110" r="${r2}" stroke="#22c55e" stroke-dasharray="0 ${C2}" data-d="${Math.max(lm - 2, 0)} ${C2}"><title>Required matched: ${c.matched.length}</title></circle>
+      <circle class="seg thin" cx="110" cy="110" r="${r2}" stroke="#ef4444" stroke-dashoffset="${-lm}" stroke-dasharray="0 ${C2}" data-d="${Math.max(lx - 2, 0)} ${C2}"><title>Required missing: ${c.missing.length}</title></circle>`;
+    innerLeg = `<div class="lg"><i style="background:#22c55e"></i>Required matched<b>${c.matched.length}</b></div><div class="lg"><i style="background:#ef4444"></i>Required missing<b>${c.missing.length}</b></div>`;
+  }
+  const col = c.score >= 70 ? '#22c55e' : c.score >= 40 ? '#f59e0b' : '#ef4444';
+  box.style.display = 'block';
+  box.innerHTML = `<h2><span class="dot" style="--c:var(--pref)"></span>Skill wheel</h2>
+    <div class="cbs">${RES.results.map((r, j) => `<button class="cb ${j === i ? 'on' : ''}" onclick="drawWheel(${j})">${esc(r.name)}</button>`).join('')}</div>
+    <div class="wrap2">
+      <svg class="wsvg" viewBox="0 0 220 220">${segs}${inner}
+        <text class="wt" x="110" y="108" text-anchor="middle" style="fill:${col}">${c.score}%</text><text class="ws" x="110" y="128" text-anchor="middle">match score</text></svg>
+      <div class="wleg">${entries.map(([k, v]) => `<div class="lg"><i style="background:${CATCOL[k] || '#64748b'}"></i>${k}<b>${v}</b></div>`).join('')}${innerLeg}</div>
+    </div>
+    <div class="small">Outer ring: detected skills by category. Inner ring: required skills matched (green) and missing (red).</div>`;
+  setTimeout(() => box.querySelectorAll('.seg').forEach(e => e.style.strokeDasharray = e.dataset.d), 40);
+}
+
+/* ---------- string matching visualizer ---------- */
+const VW = 38, VALGS = ['Naive', 'Rabin-Karp', 'Finite Automaton', 'KMP', 'Aho-Corasick'];
+const VPRE = {
+  single: [['Classic', 'ABABDABACDABABCABAB', 'ABABCABAB'], ['Repeating', 'ABABABABABABABAC', 'ABABAC'],
+           ['Worst case', 'AAAAAAAAAAAAAAAB', 'AAAAB'], ['DNA', 'GATTACAGATTACCAGATTACA', 'GATTACA']],
+  multi: [['ushers', 'ushers', 'he,she,his,hers'], ['nosql (Table 7)', 'nosnosql', 'sql,nosql'], ['react native', 'i know react native', 'react,react native,native']]
+};
+let VK = 'KMP', VS = [], vi = 0, vtimer = null, vT = '', vP = '', vAC = null, vPos = [], vtc = [], vpc = [];
+const sp = ch => esc(ch === ' ' ? '␣' : ch);
+
+function vTabs() {
+  $('#vtabs').innerHTML = VALGS.map(k => `<button class="vt ${k === VK ? 'on' : ''}" style="--c:${COL[k]}" onclick="vPick('${k}')">${k.replace('-', '–')}</button>`).join('');
+  const multi = VK === 'Aho-Corasick';
+  $('#vplabel').textContent = multi ? 'Patterns (comma separated)' : 'Pattern';
+  $('#vpresets').innerHTML = VPRE[multi ? 'multi' : 'single'].map((p, i) => `<button class="b" onclick="vPreset(${i})">${p[0]}</button>`).join('');
+  $('#vcard').style.setProperty('--c', COL[VK]);
+}
+function vPick(k) {
+  const was = VK === 'Aho-Corasick'; VK = k;
+  if (was !== (k === 'Aho-Corasick')) { const d = VPRE[k === 'Aho-Corasick' ? 'multi' : 'single'][0]; $('#vtext').value = d[1]; $('#vpat').value = d[2]; }
+  vTabs(); vStart();
+}
+function vPreset(i) { const d = VPRE[VK === 'Aho-Corasick' ? 'multi' : 'single'][i]; $('#vtext').value = d[1]; $('#vpat').value = d[2]; vStart(); }
+function watch(k) { vPick(k); showTab('viz'); }
+
+/* step generators */
+function gNaive(t, p) {
+  const S = [], n = t.length, m = p.length; let c = 0;
+  for (let s = 0; s <= n - m; s++) {
+    let j = 0;
+    while (j < m) {
+      c++;
+      if (t[s + j] !== p[j]) { S.push({s, g: j, k: 'miss', ti: s + j, c, m: `Shift ${s}: T[${s + j}]='${t[s + j]}' ≠ P[${j}]='${p[j]}'. Mismatch, slide the pattern by 1.`}); break; }
+      j++;
+      if (j < m) S.push({s, g: j, k: 'ok', c, m: `Shift ${s}: ${j} character(s) matched so far.`});
+    }
+    if (j === m) S.push({s, g: m, k: 'found', c, m: `Pattern found at index ${s}.`});
+  }
+  return {S, pre: 'Preprocessing: none. The pattern is simply tried at every shift.'};
+}
+function gRK(t, p) {
+  const S = [], n = t.length, m = p.length, d = 256, q = 101; let c = 0, h = 1, hp = 0, ht = 0;
+  for (let i = 0; i < m - 1; i++) h = h * d % q;
+  for (let i = 0; i < m; i++) { hp = (d * hp + p.charCodeAt(i)) % q; ht = (d * ht + t.charCodeAt(i)) % q; }
+  for (let s = 0; s <= n - m; s++) {
+    if (hp === ht) {
+      S.push({s, g: 0, k: 'hash', c, m: `Shift ${s}: window hash ${ht} equals pattern hash ${hp}. Verify the characters.`});
+      let j = 0;
+      while (j < m) { c++; if (t[s + j] !== p[j]) break; j++; }
+      if (j === m) S.push({s, g: m, k: 'found', c, m: `Verified. Pattern found at index ${s}.`});
+      else S.push({s, g: j, k: 'miss', ti: s + j, c, m: `Spurious hit at shift ${s}: same hash but different characters.`});
+    } else S.push({s, g: 0, k: 'skip', c, m: `Shift ${s}: window hash ${ht} ≠ ${hp}. Skipped without comparing characters.`});
+    if (s < n - m) { ht = (d * (ht - t.charCodeAt(s) * h) + t.charCodeAt(s + m)) % q; if (ht < 0) ht += q; }
+  }
+  return {S, pre: `Hash = (256·h + char) mod 101. Pattern hash = <b>${hp}</b>. (The project uses q = 1,000,003. A small prime is used here so hash collisions are easy to see.)`};
+}
+function gDFA(t, p) {
+  const S = [], n = t.length, m = p.length, al = [...new Set(p)];
+  const dfa = Array.from({length: m + 1}, () => Object.fromEntries(al.map(a => [a, 0])));
+  dfa[0][p[0]] = 1; let x = 0;
+  for (let j = 1; j <= m; j++) { dfa[j] = Object.assign({}, dfa[x]); if (j < m) { dfa[j][p[j]] = j + 1; x = dfa[x][p[j]]; } }
+  let q = 0;
+  for (let i = 0; i < n; i++) {
+    q = dfa[q][t[i]] || 0;
+    if (q === m) S.push({s: i - m + 1, g: m, k: 'found', c: i + 1, m: `Read '${t[i]}' → state ${q} (accepting). Match at index ${i - m + 1}.`});
+    else if (q > 0) S.push({s: i - q + 1, g: q, k: 'ok', c: i + 1, m: `Read '${t[i]}' → state ${q}.`});
+    else S.push({s: i, g: 0, k: 'miss', ti: i, c: i + 1, m: `Read '${t[i]}' → state 0 (no prefix of the pattern matches).`});
+  }
+  const pre = 'Transition table δ(state, char):<table><tr><th>state</th>' + al.map(a => `<th>${esc(a)}</th>`).join('') + '</tr>' +
+    dfa.map((r, s) => `<tr><td>${s}</td>${al.map(a => `<td>${r[a]}</td>`).join('')}</tr>`).join('') + '</table>Characters outside the pattern alphabet go to state 0.';
+  return {S, pre};
+}
+function gKMP(t, p) {
+  const S = [], n = t.length, m = p.length, pi = [0]; let k = 0, c = 0;
+  for (let i = 1; i < m; i++) { while (k && p[i] !== p[k]) k = pi[k - 1]; if (p[i] === p[k]) k++; pi[i] = k; }
+  let j = 0;
+  for (let i = 0; i < n; i++) {
+    while (true) {
+      c++;
+      if (t[i] === p[j]) { j++; if (j < m) S.push({s: i - j + 1, g: j, k: 'ok', c, m: `T[${i}]='${t[i]}' = P[${j - 1}]. ${j} matched so far.`}); break; }
+      S.push({s: i - j, g: j, k: 'miss', ti: i, c, m: j > 0 ? `Mismatch at P[${j}]. Fall back with π: j = ${pi[j - 1]} (the text pointer does not move back).` : `Mismatch at P[0]. Move on in the text.`});
+      if (j > 0) j = pi[j - 1]; else break;
+    }
+    if (j === m) { S.push({s: i - m + 1, g: m, k: 'found', c, m: `Pattern found at index ${i - m + 1}.`}); j = pi[j - 1]; }
+  }
+  return {S, pre: 'Prefix function π (longest proper prefix that is also a suffix):<table><tr><th>char</th>' + [...p].map(a => `<td>${esc(a)}</td>`).join('') + '</tr><tr><th>π</th>' + pi.map(a => `<td><b>${a}</b></td>`).join('') + '</tr></table>'};
+}
+function buildAC(pats) {
+  const go = [{}], fail = [0], out = [[]], dep = [0], par = [-1], pch = [''];
+  pats.forEach(p => { let s = 0; for (const ch of p) { if (!(ch in go[s])) { go.push({}); fail.push(0); out.push([]); dep.push(dep[s] + 1); par.push(s); pch.push(ch); go[s][ch] = go.length - 1; } s = go[s][ch]; } out[s].push(p); });
+  const q = Object.values(go[0]);
+  while (q.length) {
+    const r = q.shift();
+    for (const [ch, u] of Object.entries(go[r])) {
+      q.push(u); let f = fail[r];
+      while (f && !(ch in go[f])) f = fail[f];
+      fail[u] = (ch in go[f]) ? go[f][ch] : 0;
+      out[u] = out[u].concat(out[fail[u]]);
+    }
+  }
+  return {go, fail, out, dep, par, pch};
+}
+function gAC(t, pats) {
+  const ac = vAC = buildAC(pats), S = [{i: -1, to: 0, path: [0], hops: 0, out: [], c: 0, ch: '', m: `Automaton built: ${ac.go.length} states for ${pats.length} pattern(s). Start at the root (state 0).`}];
+  let s = 0, c = 0;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i], path = [s]; let hops = 0, taken = false;
+    while (s && !(ch in ac.go[s])) { s = ac.fail[s]; path.push(s); hops++; c++; }
+    if (ch in ac.go[s]) { s = ac.go[s][ch]; c++; taken = true; }
+    const out = ac.out[s].slice();
+    S.push({i, ch, to: s, path, hops, taken, out, c,
+      m: `Read '${ch}'` + (hops ? `: no edge, followed ${hops} failure link(s) (${path.join(' → ')})` : '') + (taken ? ` → state ${s}.` : ` → stay at root.`) + (out.length ? ` Output: ${out.join(', ')}` : '')});
+  }
+  let leaf = 0; vPos = [];
+  const place = u => {
+    const ks = Object.values(ac.go[u]), x = 36 + ac.dep[u] * 96;
+    if (!ks.length) vPos[u] = {x, y: 40 + leaf++ * 52};
+    else { ks.forEach(place); vPos[u] = {x, y: (vPos[ks[0]].y + vPos[ks[ks.length - 1]].y) / 2}; }
+  };
+  place(0);
+  const pre = `States: ${ac.go.length}. Failure links (dashed): ` + (ac.fail.map((f, u) => u && f ? u + '→' + f : '').filter(Boolean).join(', ') || 'all point to the root') +
+    `. Scan cost is at most about 2n steps, however many patterns there are.`;
+  return {S, pre};
+}
+
+function trieSVG(st) {
+  const ac = vAC, w = Math.max(...vPos.map(p => p.x)) + 40, h = Math.max(...vPos.map(p => p.y)) + 34;
+  let e = '', f = '', n = '';
+  const pathEdges = new Set(); for (let k = 0; k + 1 < st.path.length; k++) pathEdges.add(st.path[k] + '>' + st.path[k + 1]);
+  const onEdge = st.taken ? st.path[st.path.length - 1] + '>' + st.to : '';
+  for (let u = 1; u < ac.go.length; u++) {
+    const a = vPos[ac.par[u]], b = vPos[u];
+    e += `<line class="te ${onEdge === ac.par[u] + '>' + u ? 'on' : ''}" x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}"/><text class="tl" x="${(a.x + b.x) / 2}" y="${(a.y + b.y) / 2 - 7}">${sp(ac.pch[u])}</text>`;
+    if (ac.fail[u]) { const t = vPos[ac.fail[u]], on = pathEdges.has(u + '>' + ac.fail[u]);
+      f += `<path class="tf ${on ? 'on' : ''}" d="M${b.x} ${b.y - 14} Q${(b.x + t.x) / 2} ${Math.min(b.y, t.y) - 36} ${t.x} ${t.y - 14}"/>`; }
+  }
+  const inPath = new Set(st.path);
+  ac.go.forEach((_, u) => {
+    const p = vPos[u];
+    n += `${ac.out[u].length ? `<circle class="to" cx="${p.x}" cy="${p.y}" r="19"/>` : ''}<circle class="tn ${u === st.to ? 'cur' : inPath.has(u) ? 'path' : ''}" cx="${p.x}" cy="${p.y}" r="14"/><text class="tt" x="${p.x}" y="${p.y}">${u}</text>`;
+  });
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${e}${f}${n}</svg>`;
+}
+
+function vStop() { clearInterval(vtimer); vtimer = null; $('#vplay').textContent = '▶ Play'; }
+function vStart() {
+  vStop();
+  const raw = $('#vtext').value, pr = $('#vpat').value, multi = VK === 'Aho-Corasick';
+  vT = raw.slice(0, 60);
+  $('#vtr').innerHTML = ''; $('#vpr').innerHTML = ''; $('#vtrie').style.display = multi ? 'block' : 'none';
+  $('#vpr').style.display = multi ? 'none' : 'flex'; $('#vstats').innerHTML = ''; $('#vpre2').innerHTML = '';
+  if (!vT || !pr.trim()) { $('#vmsg').textContent = 'Type a text and a pattern first.'; VS = []; return; }
+  let r;
+  if (multi) {
+    const pats = [...new Set(pr.split(',').map(x => x.trim()).filter(Boolean))].slice(0, 6).map(x => x.slice(0, 8));
+    vP = pats.join(', '); r = gAC(vT, pats);
+  } else {
+    vP = pr;
+    if (pr.length > vT.length) { $('#vmsg').textContent = 'The pattern is longer than the text (only the first 60 characters of the text are used).'; VS = []; return; }
+    r = {Naive: gNaive, 'Rabin-Karp': gRK, 'Finite Automaton': gDFA, KMP: gKMP}[VK](vT, pr);
+  }
+  VS = r.S; $('#vpre2').innerHTML = r.pre;
+  $('#vtr').innerHTML = [...vT].map((ch, i) => `<span class="vc i" data-i="${i}">${sp(ch)}</span>`).join('');
+  vtc = [...$('#vtr').children];
+  if (!multi) { $('#vpr').innerHTML = [...vP].map(ch => `<span class="vc">${sp(ch)}</span>`).join(''); vpc = [...$('#vpr').children]; }
+  vShow(0);
+}
+function vShow(i) {
+  if (!VS.length) return;
+  vi = Math.max(0, Math.min(i, VS.length - 1));
+  const st = VS[vi], multi = VK === 'Aho-Corasick';
+  vtc.forEach(e => e.className = 'vc i');
+  let found = 0, words = [];
+  if (multi) {
+    for (let x = 0; x <= vi; x++) VS[x].out.forEach(w => { found++; words.push(w); for (let y = VS[x].i - w.length + 1; y <= VS[x].i; y++) vtc[y] && vtc[y].classList.add('done'); });
+    if (st.i >= 0) vtc[st.i].classList.add('win');
+    $('#vtrie').innerHTML = trieSVG(st);
+    $('#vmsg').textContent = st.m;
+    $('#vstats').innerHTML = `<div class="stat"><b>${st.c}</b><span>operations (edges + failure links)</span></div><div class="stat"><b>${found}</b><span>matches found${words.length ? ': ' + esc([...new Set(words)].join(', ')) : ''}</span></div>`;
+    $('#vtrack').scrollLeft = Math.max(0, (st.i - 3) * VW);
+  } else {
+    vpc.forEach(e => e.className = 'vc');
+    for (let x = 0; x <= vi; x++) if (VS[x].k === 'found') { found++; for (let y = 0; y < vP.length; y++) vtc[VS[x].s + y] && vtc[VS[x].s + y].classList.add('done'); }
+    $('#vpr').style.transform = `translateX(${st.s * VW}px)`;
+    for (let x = 0; x < st.g; x++) { vpc[x] && vpc[x].classList.add('ok'); vtc[st.s + x] && vtc[st.s + x].classList.add('ok'); }
+    if (st.k === 'miss') { vpc[st.g] && vpc[st.g].classList.add('bad'); vtc[st.ti] && vtc[st.ti].classList.add('bad'); }
+    if (st.k === 'hash' || st.k === 'skip') for (let x = 0; x < vP.length; x++) vtc[st.s + x] && vtc[st.s + x].classList.add(st.k === 'hash' ? 'win' : 'dim');
+    $('#vmsg').textContent = st.m;
+    $('#vstats').innerHTML = `<div class="stat"><b>${st.c}</b><span>${VK === 'Finite Automaton' ? 'transitions' : 'character comparisons'}</span></div><div class="stat"><b>${found}</b><span>matches found</span></div>`;
+    $('#vtrack').scrollLeft = Math.max(0, st.s * VW - 140);
+  }
+  $('#vpg').style.width = ((vi + 1) / VS.length * 100) + '%';
+}
+function vPlay() {
+  if (vtimer) { vStop(); return; }
+  if (vi >= VS.length - 1) vShow(0);
+  $('#vplay').textContent = '⏸ Pause';
+  vtimer = setInterval(() => { if (vi >= VS.length - 1) vStop(); else vShow(vi + 1); }, 1150 - $('#vspd').value * 100);
+}
+$('#vgo').onclick = () => { vStart(); vPlay(); };
+$('#vplay').onclick = vPlay;
+$('#vnext').onclick = () => { vStop(); vShow(vi + 1); };
+$('#vprev').onclick = () => { vStop(); vShow(vi - 1); };
+$('#vfirst').onclick = () => { vStop(); vShow(0); };
+$('#vspd').oninput = () => { if (vtimer) { vStop(); vPlay(); } };
+$('#vtext').value = VPRE.single[0][1]; $('#vpat').value = VPRE.single[0][2];
+vTabs(); vStart();
+</script>
+</body>
+</html>
