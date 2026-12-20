@@ -1,4 +1,0 @@
-flask
-pypdf
-pytest
-matplotlib
