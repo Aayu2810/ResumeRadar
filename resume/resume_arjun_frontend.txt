@@ -1,0 +1,13 @@
+Arjun Mehta
+Frontend Developer | arjun.mehta@example.com
+
+Skills
+HTML, CSS, JavaScript, TypeScript, React.js, Next.js, Tailwind CSS, Redux, Bootstrap
+Testing: Jest, Cypress. Tools: Git, GitHub, Figma, VS Code, npm
+Also familiar with Node.js, MySQL and Supabase.
+
+Projects
+Portfolio Website built with Next.js and Tailwind CSS, hosted on Vercel.
+E-commerce UI in React with Redux state management and unit testing using Jest.
+
+Strengths: creativity, collaboration, attention to detail.

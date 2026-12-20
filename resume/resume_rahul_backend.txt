@@ -1,0 +1,14 @@
+Rahul Verma
+Backend Developer | rahul.verma@example.com
+
+Technical Skills
+Languages: Python, Java, JavaScript, SQL
+Backend: Django, Flask, REST API, Node.js, Express
+Databases: PostgreSQL, MySQL, Redis, MongoDB
+DevOps and Cloud: Docker, Kubernetes, AWS, CI/CD, Linux, Git, GitHub
+
+Projects
+Order Tracking Service: REST API built with Django and PostgreSQL, deployed with Docker on AWS. Added Redis caching and a CI/CD pipeline using GitHub Actions.
+Chat Backend: real-time service using Node.js and websockets with MongoDB.
+
+Strengths: problem solving, teamwork, communication.

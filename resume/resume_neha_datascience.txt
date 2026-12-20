@@ -1,0 +1,13 @@
+Neha Sharma
+Data Science Student | neha.sharma@example.com
+
+Skills
+Python, R programming, SQL, pandas, NumPy, scikit-learn, TensorFlow, Keras
+Machine Learning, Deep Learning, NLP, Computer Vision, Data Visualization
+Tools: Jupyter, Google Colab, Power BI, Tableau, Git
+
+Projects
+Customer Churn Prediction using machine learning and XGBoost with feature engineering.
+Sentiment Analysis with NLP and transformers, results shown in Power BI.
+
+Soft skills: critical thinking, presentation skills, time management.
